@@ -1,0 +1,1465 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b5e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="点滴計算">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>点滴計算サポート</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --panel: #ffffff;
+      --ink: #17211d;
+      --muted: #596a63;
+      --line: #d5dfda;
+      --primary: #176b5e;
+      --primary-strong: #0f5148;
+      --soft: #e8f2ee;
+      --blue-soft: #eef5f8;
+      --result-soft: #fff7dd;
+      --result-line: #efcd84;
+      --amber-soft: #fff6e8;
+      --amber-line: #edc891;
+      --danger: #b42318;
+      --danger-soft: #fff1f0;
+      --shadow: 0 10px 28px rgba(21, 38, 32, .10);
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    input, select { font: inherit; }
+    header {
+      display: grid;
+      gap: 8px;
+      padding: 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 6vw, 30px);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+    main {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+    .status, .small-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--primary-strong);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .notice {
+      padding: 12px 14px;
+      border: 1px solid var(--amber-line);
+      border-radius: 8px;
+      background: var(--amber-soft);
+      color: #563411;
+      font-size: 14px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(330px, .75fr);
+      gap: 14px;
+      align-items: start;
+    }
+    section, aside {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .section-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+    .reset-btn {
+      min-height: 40px;
+      padding: 8px 12px;
+      border: 1px solid #f0b8b3;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    h2, h3 {
+      margin: 0;
+      letter-spacing: 0;
+    }
+    h2 { font-size: 18px; }
+    h3 { font-size: 16px; }
+    .body {
+      padding: 16px;
+      display: grid;
+      gap: 16px;
+    }
+    .group {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfdfc;
+    }
+    .group-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-weight: 850;
+    }
+    .mode-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .mode-option {
+      min-height: 58px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 850;
+    }
+    .mode-option:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--soft);
+      color: var(--primary-strong);
+    }
+    .mode-option input {
+      width: 22px;
+      min-height: 22px;
+      accent-color: var(--primary);
+    }
+    .inactive {
+      display: none;
+    }
+    input:disabled {
+      background: #eef2f0;
+      color: #7a8782;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: grid;
+      gap: 7px;
+      color: #26362f;
+      font-weight: 750;
+    }
+    .field {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      min-height: 52px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .field.conflict {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    input {
+      width: 100%;
+      min-width: 0;
+      min-height: 52px;
+      border: 0;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 17px;
+    }
+    input:focus {
+      outline: 3px solid rgba(23, 107, 94, .20);
+      outline-offset: -3px;
+    }
+    .unit {
+      display: grid;
+      place-items: center;
+      min-width: 72px;
+      padding: 0 10px;
+      border-left: 1px solid var(--line);
+      background: #f3f7f5;
+      color: var(--muted);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .help {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .warning-text {
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 850;
+    }
+    .med-table {
+      display: grid;
+      gap: 8px;
+    }
+    .med-row {
+      display: grid;
+      grid-template-columns: minmax(86px, .75fr) minmax(86px, .75fr) minmax(92px, .75fr) minmax(130px, 1.25fr);
+      gap: 8px;
+      align-items: end;
+    }
+    .med-head {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      padding: 0 2px;
+    }
+    .mini-field {
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .mini-field.optional {
+      background: #f2f5f4;
+    }
+    .mini-field input {
+      min-height: 46px;
+      padding: 8px 10px;
+      font-size: 16px;
+    }
+    .mini-field.optional input {
+      background: #f2f5f4;
+      color: var(--muted);
+    }
+    .mobile-med-label {
+      display: none;
+    }
+    #standardVolumePanel,
+    #handoffVolumePanel {
+      display: grid;
+      gap: 12px;
+    }
+    #standardVolumePanel.inactive,
+    #handoffVolumePanel.inactive {
+      display: none;
+    }
+    .row-total {
+      min-height: 46px;
+      display: grid;
+      place-items: center;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: #24414b;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+    .computed {
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--soft);
+      color: var(--primary-strong);
+      font-weight: 850;
+    }
+    .check-result {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--result-line);
+      border-radius: 8px;
+      background: #fffef8;
+    }
+    .check-result strong {
+      color: var(--ink);
+      font-size: 18px;
+    }
+    .check-line {
+      color: #31423b;
+      font-weight: 750;
+    }
+    .route-options {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+    .route-option {
+      min-height: 58px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 850;
+    }
+    .route-option:has(input:checked) {
+      border-color: var(--primary);
+      background: var(--soft);
+      color: var(--primary-strong);
+    }
+    .route-option input {
+      width: 22px;
+      min-height: 22px;
+      accent-color: var(--primary);
+    }
+    aside {
+      position: sticky;
+      top: 16px;
+    }
+    .result-top {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      background: var(--result-soft);
+      border-bottom: 1px solid var(--line);
+    }
+    .result-card {
+      display: grid;
+      gap: 6px;
+      padding: 14px;
+      border: 1px solid var(--result-line);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .result-label {
+      color: var(--muted);
+      font-weight: 850;
+    }
+    .result-value {
+      font-size: clamp(30px, 7vw, 48px);
+      line-height: 1.05;
+      font-weight: 900;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+    .result-unit {
+      font-size: .52em;
+      font-weight: 850;
+      margin-left: 2px;
+    }
+    .result-sub {
+      color: var(--muted);
+      font-weight: 750;
+    }
+    .sound-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .sound-btn {
+      min-height: 44px;
+      border: 1px solid var(--result-line);
+      border-radius: 8px;
+      background: #fff8e2;
+      color: #5f4510;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .sound-btn.stop {
+      background: #fff1f0;
+      border-color: #f0b8b3;
+      color: var(--danger);
+    }
+    .sound-status {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .quick-table {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid var(--result-line);
+      border-radius: 8px;
+      background: #fffef8;
+    }
+    .quick-title {
+      color: #71551d;
+      font-weight: 900;
+    }
+    .quick-row {
+      display: grid;
+      grid-template-columns: 82px 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid #f1e1b6;
+    }
+    .quick-row:first-of-type {
+      border-top: 0;
+    }
+    .quick-row.head {
+      color: #71551d;
+      font-size: 13px;
+      font-weight: 900;
+      border-top: 0;
+      padding-top: 0;
+    }
+    .quick-rate {
+      color: #3b2d0f;
+      font-size: 20px;
+      font-weight: 900;
+    }
+    .quick-count {
+      font-size: 18px;
+      font-weight: 900;
+      color: #3b2d0f;
+    }
+    .quick-route {
+      display: grid;
+      gap: 2px;
+    }
+    .quick-route-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .quick-exact {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .quick-note {
+      grid-column: 1 / -1;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 850;
+    }
+    .calc-line {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .calc-line:last-child {
+      border-bottom: 0;
+    }
+    .calc-input {
+      color: #10845f;
+      font-weight: 900;
+    }
+    .calc-result {
+      color: var(--danger);
+      font-weight: 900;
+    }
+    .result-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    details {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+    details[open] summary { border-bottom: 1px solid var(--line); }
+    summary {
+      padding: 13px 14px;
+      background: #f4f5f5;
+      color: #a0aaa6;
+      font-weight: 850;
+      cursor: pointer;
+    }
+    details[open] summary {
+      color: #59645f;
+    }
+    .detail {
+      display: grid;
+      gap: 10px;
+      padding: 12px 14px 14px;
+      color: #31423b;
+    }
+    .formula {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f4f7f6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+    .security-list {
+      margin: 0;
+      padding-left: 1.2em;
+    }
+    .security-list li { margin: 4px 0; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; }
+    }
+    @media (max-width: 640px) {
+      main { padding: 12px; }
+      .fields, .route-options, .mode-options { grid-template-columns: 1fr; }
+      .med-row {
+        grid-template-columns: 1fr 1fr;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+      }
+      .med-head { display: none; }
+      .mobile-med-cell {
+        display: grid;
+        gap: 6px;
+      }
+      .mobile-med-label {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 850;
+      }
+      .mini-field input::placeholder { font-size: 14px; }
+      .row-total { grid-column: 1 / -1; }
+      .mini-field.optional { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>点滴計算サポート</h1>
+  </header>
+
+  <main>
+    <div class="notice">医療者の確認を補助する計算ツールです。施設の手順、医師指示、薬剤情報、輸液ポンプ設定、患者状態と必ず照合してください。</div>
+
+    <div class="layout">
+      <section aria-labelledby="inputTitle">
+        <div class="section-head">
+          <h2 id="inputTitle">入力</h2>
+          <button class="reset-btn" type="button" id="resetInputs">リセット</button>
+        </div>
+
+        <div class="body">
+          <div class="group" id="volumeGroup">
+            <div class="group-title">
+              <h3>輸液量</h3>
+              <span class="help">どちらか一方だけ入力</span>
+            </div>
+            <div class="mode-options">
+              <label class="mode-option">
+                <input type="radio" name="calcMode" value="standard" checked>
+                <span>通常計算<br><span class="help">輸液量から計算</span></span>
+              </label>
+              <label class="mode-option">
+                <input type="radio" name="calcMode" value="handoff">
+                <span>勤務交代・残量確認<br><span class="help">残量から計算</span></span>
+              </label>
+            </div>
+            <div class="help">切り替えると、反対側の数値入力は消去されます。</div>
+
+            <div id="standardVolumePanel">
+              <div class="group-title">
+                <h3>通常の輸液量</h3>
+                <span class="help">輸液内容を編集すると総輸液量へ反映</span>
+              </div>
+
+              <div class="fields">
+                <label>
+                  総輸液量だけで入力
+                  <div class="field" id="volumeField">
+                    <input id="volume" inputmode="decimal" autocomplete="off" placeholder="例 500" aria-label="総輸液量">
+                    <span class="unit">mL</span>
+                  </div>
+                  <span class="help">輸液内容を入力すると、この欄は内容合計に更新されます。</span>
+                </label>
+              </div>
+              <div class="warning-text" id="volumeConflict"></div>
+
+              <div class="med-table" aria-label="輸液明細">
+                <span class="help">破棄後の投与量を輸液量に入力する場合は、破棄量を省略してOKです。</span>
+                <div class="med-row">
+                  <div class="med-head">輸液量</div>
+                  <div class="med-head">破棄量</div>
+                  <div class="med-head">投与量</div>
+                  <div class="med-head">内容（任意）</div>
+                </div>
+                <div class="med-row">
+                  <div class="mobile-med-cell">
+                    <span class="mobile-med-label">輸液量</span>
+                    <div class="mini-field"><input id="medVolume1" inputmode="decimal" autocomplete="off" placeholder="例 1003"></div>
+                  </div>
+                  <div class="mobile-med-cell">
+                    <span class="mobile-med-label">破棄量</span>
+                    <div class="mini-field"><input id="medDiscard1" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  </div>
+                  <div class="row-total" id="medTotal1">-- mL</div>
+                  <div class="mini-field optional"><input id="medName1" autocomplete="off" placeholder="例 フルカリック2号"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="medVolume2" inputmode="decimal" autocomplete="off" placeholder="例 500"></div>
+                  <div class="mini-field"><input id="medDiscard2" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="medTotal2">-- mL</div>
+                  <div class="mini-field optional"><input id="medName2" autocomplete="off" placeholder="例 ソルデム3A"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="medVolume3" inputmode="decimal" autocomplete="off" placeholder="輸液量"></div>
+                  <div class="mini-field"><input id="medDiscard3" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="medTotal3">-- mL</div>
+                  <div class="mini-field optional"><input id="medName3" autocomplete="off" placeholder="内容3"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="medVolume4" inputmode="decimal" autocomplete="off" placeholder="輸液量"></div>
+                  <div class="mini-field"><input id="medDiscard4" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="medTotal4">-- mL</div>
+                  <div class="mini-field optional"><input id="medName4" autocomplete="off" placeholder="内容4"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="medVolume5" inputmode="decimal" autocomplete="off" placeholder="輸液量"></div>
+                  <div class="mini-field"><input id="medDiscard5" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="medTotal5">-- mL</div>
+                  <div class="mini-field optional"><input id="medName5" autocomplete="off" placeholder="内容5"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="medVolume6" inputmode="decimal" autocomplete="off" placeholder="輸液量"></div>
+                  <div class="mini-field"><input id="medDiscard6" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="medTotal6">-- mL</div>
+                  <div class="mini-field optional"><input id="medName6" autocomplete="off" placeholder="内容6"></div>
+                </div>
+              </div>
+              <div class="computed" id="computedVolume">使用する輸液量: -- mL</div>
+            </div>
+
+            <div id="handoffVolumePanel">
+              <div class="group-title">
+                <h3>勤務交代・残量確認</h3>
+                <span class="help">現バッグと残りバッグを合算</span>
+              </div>
+
+              <div class="fields">
+                <label>
+                  残量だけで入力
+                  <div class="field">
+                    <input id="remainingVolume" inputmode="decimal" autocomplete="off" placeholder="例 250" aria-label="現在の点滴残量">
+                    <span class="unit">mL</span>
+                  </div>
+                </label>
+              </div>
+
+              <span class="help">輸液ポンプの指定輸液量と投与総量が分かる場合は、下の2つを入力すると現バッグ残量を自動計算します。</span>
+              <div class="fields">
+                <label>
+                  ポンプ指定輸液量
+                  <div class="field">
+                    <input id="pumpTotalVolume" inputmode="decimal" autocomplete="off" placeholder="例 1000" aria-label="ポンプ指定輸液量">
+                    <span class="unit">mL</span>
+                  </div>
+                </label>
+                <label>
+                  ポンプ投与総量
+                  <div class="field">
+                    <input id="pumpInfusedVolume" inputmode="decimal" autocomplete="off" placeholder="例 420" aria-label="ポンプ投与総量">
+                    <span class="unit">mL</span>
+                  </div>
+                </label>
+              </div>
+              <div class="warning-text" id="pumpConflict"></div>
+
+              <div class="med-table" aria-label="未投与バッグ">
+                <span class="help">これから投与する残りバッグがある場合に入力します。破棄指示がなければ破棄量は0で扱います。</span>
+                <div class="med-row">
+                  <div class="med-head">輸液量</div>
+                  <div class="med-head">破棄量</div>
+                  <div class="med-head">投与量</div>
+                  <div class="med-head">内容（任意）</div>
+                </div>
+                <div class="med-row">
+                  <div class="mobile-med-cell">
+                    <span class="mobile-med-label">残りバッグ輸液量</span>
+                    <div class="mini-field"><input id="futureVolume1" inputmode="decimal" autocomplete="off" placeholder="例 500"></div>
+                  </div>
+                  <div class="mobile-med-cell">
+                    <span class="mobile-med-label">破棄量</span>
+                    <div class="mini-field"><input id="futureDiscard1" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  </div>
+                  <div class="row-total" id="futureTotal1">-- mL</div>
+                  <div class="mini-field optional"><input id="futureName1" autocomplete="off" placeholder="例 3本目"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="futureVolume2" inputmode="decimal" autocomplete="off" placeholder="輸液量"></div>
+                  <div class="mini-field"><input id="futureDiscard2" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="futureTotal2">-- mL</div>
+                  <div class="mini-field optional"><input id="futureName2" autocomplete="off" placeholder="内容2"></div>
+                </div>
+                <div class="med-row">
+                  <div class="mini-field"><input id="futureVolume3" inputmode="decimal" autocomplete="off" placeholder="輸液量"></div>
+                  <div class="mini-field"><input id="futureDiscard3" inputmode="decimal" autocomplete="off" placeholder="例 0"></div>
+                  <div class="row-total" id="futureTotal3">-- mL</div>
+                  <div class="mini-field optional"><input id="futureName3" autocomplete="off" placeholder="内容3"></div>
+                </div>
+              </div>
+              <div class="computed" id="computedRemaining">使用する合計残量: -- mL</div>
+            </div>
+          </div>
+
+          <div class="group" id="standardTimeGroup">
+            <div class="group-title">
+              <h3>投与時間</h3>
+              <span class="help">どちらか一方だけ入力</span>
+            </div>
+            <div class="mode-options">
+              <label class="mode-option">
+                <input type="radio" name="timeInputMode" value="hours" checked>
+                <span>投与時間<br><span class="help">時間数で計算</span></span>
+              </label>
+              <label class="mode-option">
+                <input type="radio" name="timeInputMode" value="clock">
+                <span>開始・終了時刻<br><span class="help">時刻から計算</span></span>
+              </label>
+            </div>
+            <div class="fields">
+              <label>
+                投与時間だけで入力
+                <div class="field">
+                  <input id="hours" inputmode="decimal" autocomplete="off" placeholder="例 4" aria-label="投与時間">
+                  <span class="unit">時間</span>
+                </div>
+              </label>
+            </div>
+            <div class="fields">
+              <label>
+                開始/現在時刻
+                <div class="field">
+                  <input id="startTime" inputmode="text" autocomplete="off" placeholder="例 21:00 / 21時" aria-label="開始または現在時刻">
+                </div>
+              </label>
+              <label>
+                終了予定時刻
+                <div class="field">
+                  <input id="endTime" inputmode="text" autocomplete="off" placeholder="例 6:00 / 6時" aria-label="終了予定時刻">
+                </div>
+              </label>
+            </div>
+            <span class="help">14、14:00、１４：００、14：00、14時、14時半、14時15分などに対応しています。勤務交代時は現在時刻と終了予定時刻を入力します。翌日終了は自動で翌日として計算します。</span>
+            <div class="computed" id="computedHours">使用する投与時間: -- 時間</div>
+          </div>
+
+          <div class="group">
+            <div class="group-title">
+              <h3>使用ルート</h3>
+            </div>
+            <div class="route-options">
+              <label class="route-option">
+                <input type="radio" name="route" value="20" checked>
+                <span>成人用<br><span class="help">20滴/mL</span></span>
+              </label>
+              <label class="route-option">
+                <input type="radio" name="route" value="60">
+                <span>小児用<br><span class="help">60滴/mL</span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside aria-live="polite">
+        <div class="result-top">
+          <div class="result-card">
+            <div class="result-label">滴下数</div>
+            <div class="result-value" id="dropsResult">--</div>
+            <div class="result-sub" id="fiveSecondResult">必要項目を入力してください</div>
+            <div class="sound-controls">
+              <button class="sound-btn" type="button" id="soundStart">音で合わせる</button>
+              <button class="sound-btn stop" type="button" id="soundStop">停止</button>
+            </div>
+            <div class="sound-status" id="soundStatus">滴下数が出ると使用できます</div>
+          </div>
+            <div class="result-card">
+              <div class="result-label">流速</div>
+              <div class="result-value" id="rateResult">--</div>
+            <div class="result-sub">輸液ポンプ使用時は、ルート設定と滴下係数の選択を確認してください。</div>
+          </div>
+        </div>
+
+        <div class="quick-table" aria-label="投与速度別の滴下表">
+          <div class="quick-title">投与速度別の滴下表</div>
+          <div id="quickDripTable"></div>
+        </div>
+
+        <div class="result-body">
+          <details>
+            <summary>計算過程</summary>
+            <div class="detail">
+              <div id="process">入力がそろうと計算過程を表示します。</div>
+              <div class="formula" id="formula">--</div>
+            </div>
+          </details>
+          <details>
+            <summary>セキュリティ確認</summary>
+            <div class="detail">
+              <ul class="security-list">
+                <li>外部サーバーへ送信しません。</li>
+                <li>患者名、ID、病名などの個人情報欄はありません。</li>
+                <li>入力値は端末内の画面表示だけに使い、保存しません。</li>
+              </ul>
+            </div>
+          </details>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const rowCount = 6;
+    const futureRowCount = 3;
+    const standardInputIds = ["volume"];
+    const timeHoursInputIds = ["hours"];
+    const timeClockInputIds = ["startTime", "endTime"];
+    const handoffInputIds = ["remainingVolume", "pumpTotalVolume", "pumpInfusedVolume"];
+    for (let index = 1; index <= rowCount; index++) {
+      standardInputIds.push(`medVolume${index}`, `medDiscard${index}`, `medName${index}`);
+    }
+    for (let index = 1; index <= futureRowCount; index++) {
+      handoffInputIds.push(`futureVolume${index}`, `futureDiscard${index}`, `futureName${index}`);
+    }
+    let activeVolumeSource = "direct";
+    let activeTimeSource = "hours";
+    let activeRemainingSource = "direct";
+    let activeCalcMode = "standard";
+    let currentDropsFiveRounded = 0;
+    let soundContext = null;
+    let soundTimers = [];
+    let soundStopTimer = null;
+
+    function normalizeNumberText(text) {
+      return String(text || "")
+        .trim()
+        .replace(/[０-９．]/g, (char) => String.fromCharCode(char.charCodeAt(0) - 0xfee0))
+        .replace(/[，,]/g, "")
+        .replace(/点/g, ".");
+    }
+
+    function numberValue(id) {
+      const text = normalizeNumberText($(id).value);
+      if (!text) return NaN;
+      return Number(text);
+    }
+
+    function positive(num) {
+      return Number.isFinite(num) && num > 0;
+    }
+
+    function fmt(num, digits = 1) {
+      if (!Number.isFinite(num)) return "--";
+      return Number.isInteger(num) ? String(num) : num.toFixed(digits).replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+    }
+
+    function parseClock(text) {
+      let raw = normalizeNumberText(text)
+        .replace(/：/g, ":")
+        .replace(/\s+/g, "")
+        .replace(/[點点]/g, "時")
+        .replace(/時半/g, "時30分")
+        .replace(/^(\d{1,2})半$/, "$1時30分");
+      if (!raw) return NaN;
+
+      let match = raw.match(/^(\d{1,2}):(\d{1,2})$/);
+      if (!match) match = raw.match(/^(\d{1,2})時(?:(\d{1,2})分?)?$/);
+      if (!match) match = raw.match(/^(\d{1,2})(\d{2})$/);
+      if (!match) match = raw.match(/^(\d{1,2})$/);
+      if (!match) return NaN;
+
+      const hour = Number(match[1]);
+      const minute = match[2] === undefined ? 0 : Number(match[2]);
+      if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return NaN;
+      return hour * 60 + minute;
+    }
+
+    function selectedFactor() {
+      const checked = document.querySelector('input[name="route"]:checked');
+      return checked ? Number(checked.value) : 20;
+    }
+
+    function selectedRouteText() {
+      return selectedFactor() === 60 ? "小児用 60滴/mL" : "成人用 20滴/mL";
+    }
+
+    function fixedDropCount(rate, factor) {
+      const dropsPerMinute = rate * factor / 60;
+      const secondsByRate = factor === 60 && rate === 60
+        ? { 40: 5, 60: 1, 100: 2, 200: 1 }
+        : { 40: 5, 60: 3, 100: 2, 200: 1 };
+      const seconds = secondsByRate[rate] || 5;
+      const exactDrops = dropsPerMinute * seconds / 60;
+      const roundedDrops = Math.max(1, Math.round(exactDrops));
+      return { seconds, roundedDrops, dropsPerMinute };
+    }
+
+    function updateQuickDripTable() {
+      const rates = [40, 60, 100, 200];
+      const body = rates.map((rate) => {
+        const adult = fixedDropCount(rate, 20);
+        const pediatric = rate <= 60 ? fixedDropCount(rate, 60) : null;
+        const lowRateNote = rate <= 50
+          ? '<div class="quick-note">低流量のため、使用ルートの指示や施設基準を確認してください。</div>'
+          : "";
+        return `<div class="quick-row">
+          <div class="quick-rate">${rate}</div>
+          <div class="quick-route">
+            <div class="quick-count">${adult.seconds}秒に${adult.roundedDrops}滴</div>
+            <div class="quick-exact">${fmt(adult.dropsPerMinute)}滴/分</div>
+          </div>
+          <div class="quick-route">
+            ${pediatric ? `<div class="quick-count">${pediatric.seconds}秒に${pediatric.roundedDrops}滴</div>
+            <div class="quick-exact">${fmt(pediatric.dropsPerMinute)}滴/分</div>` : '<div class="quick-route-label">小児用</div><div class="quick-exact">通常使用しない</div>'}
+          </div>
+          ${lowRateNote}
+        </div>`;
+      }).join("");
+      $("quickDripTable").innerHTML = `<div class="quick-row head">
+        <div>mL/hr</div>
+        <div>成人用ルート</div>
+        <div>小児用ルート</div>
+      </div>${body}`;
+    }
+
+    function playClickSound(offsetSeconds = 0) {
+      if (!soundContext) soundContext = new (window.AudioContext || window.webkitAudioContext)();
+      const start = soundContext.currentTime + offsetSeconds;
+      const oscillator = soundContext.createOscillator();
+      const gain = soundContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(880, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.45, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.08);
+      oscillator.connect(gain).connect(soundContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.09);
+    }
+
+    function stopDropSound() {
+      soundTimers.forEach((timer) => clearTimeout(timer));
+      soundTimers = [];
+      if (soundStopTimer) clearTimeout(soundStopTimer);
+      soundStopTimer = null;
+      $("soundStatus").textContent = currentDropsFiveRounded > 0 ? "停止しました" : "滴下数が出ると使用できます";
+    }
+
+    function clearDropSoundSilently() {
+      soundTimers.forEach((timer) => clearTimeout(timer));
+      soundTimers = [];
+      if (soundStopTimer) clearTimeout(soundStopTimer);
+      soundStopTimer = null;
+    }
+
+    async function startDropSound() {
+      stopDropSound();
+      if (!currentDropsFiveRounded || currentDropsFiveRounded < 1) {
+        $("soundStatus").textContent = "滴下数を計算してから使用してください";
+        return;
+      }
+      if (!soundContext) soundContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (soundContext.state === "suspended") await soundContext.resume();
+
+      const intervalMs = 5000 / currentDropsFiveRounded;
+      const totalMs = 60000;
+      const count = Math.floor(totalMs / intervalMs);
+      for (let index = 0; index < count; index++) {
+        const timer = setTimeout(() => playClickSound(), Math.round(index * intervalMs));
+        soundTimers.push(timer);
+      }
+      $("soundStatus").textContent = `1分間再生中: 5秒に${currentDropsFiveRounded}滴`;
+      soundStopTimer = setTimeout(() => {
+        soundTimers = [];
+        soundStopTimer = null;
+        $("soundStatus").textContent = "1分間の再生が終了しました";
+      }, totalMs + 150);
+    }
+
+    function medRows() {
+      const rows = [];
+      for (let index = 1; index <= rowCount; index++) {
+        const name = $(`medName${index}`).value.trim();
+        const volume = numberValue(`medVolume${index}`);
+        const discardText = $(`medDiscard${index}`).value;
+        const discard = discardText.trim() === "" ? 0 : numberValue(`medDiscard${index}`);
+        const hasRow = name || Number.isFinite(volume) || Number.isFinite(discard);
+        const total = Number.isFinite(volume) && Number.isFinite(discard) ? volume - discard : NaN;
+        $(`medTotal${index}`).textContent = total >= 0 ? `${fmt(total)} mL` : "-- mL";
+        if (hasRow && Number.isFinite(volume) && Number.isFinite(discard)) {
+          rows.push({ name, volume, discard, total });
+        }
+      }
+      return rows;
+    }
+
+    function hasDetailNumbers() {
+      for (let index = 1; index <= rowCount; index++) {
+        if ($(`medVolume${index}`).value.trim() || $(`medDiscard${index}`).value.trim()) return true;
+      }
+      return false;
+    }
+
+    function clearDetailNumbers() {
+      for (let index = 1; index <= rowCount; index++) {
+        $(`medVolume${index}`).value = "";
+        $(`medDiscard${index}`).value = "";
+        $(`medTotal${index}`).textContent = "-- mL";
+      }
+    }
+
+    function setInputsDisabled(ids, disabled) {
+      ids.forEach((id) => {
+        const input = $(id);
+        if (input) input.disabled = disabled;
+      });
+    }
+
+    function clearInputValues(ids) {
+      ids.forEach((id) => {
+        const input = $(id);
+        if (input) input.value = "";
+      });
+    }
+
+    function clearStandardInputs() {
+      clearInputValues(standardInputIds);
+      for (let index = 1; index <= rowCount; index++) {
+        $(`medTotal${index}`).textContent = "-- mL";
+      }
+      activeVolumeSource = "direct";
+      $("computedVolume").textContent = "使用する輸液量: -- mL";
+      $("volumeConflict").textContent = "";
+    }
+
+    function clearHandoffInputs() {
+      clearInputValues(handoffInputIds);
+      for (let index = 1; index <= futureRowCount; index++) {
+        $(`futureTotal${index}`).textContent = "-- mL";
+      }
+      activeRemainingSource = "direct";
+      $("computedRemaining").textContent = "使用する合計残量: -- mL";
+      $("pumpConflict").textContent = "";
+    }
+
+    function setTimeInputMode(mode, shouldClear = true) {
+      activeTimeSource = mode;
+      document.querySelectorAll('input[name="timeInputMode"]').forEach((input) => {
+        input.checked = input.value === mode;
+      });
+      setInputsDisabled(timeHoursInputIds, mode !== "hours");
+      setInputsDisabled(timeClockInputIds, mode !== "clock");
+      if (shouldClear) {
+        if (mode === "hours") clearInputValues(timeClockInputIds);
+        else clearInputValues(timeHoursInputIds);
+      }
+    }
+
+    function setCalcMode(mode, shouldClear = true) {
+      activeCalcMode = mode;
+      document.querySelectorAll('input[name="calcMode"]').forEach((input) => {
+        input.checked = input.value === mode;
+      });
+      const standardActive = mode === "standard";
+      $("standardVolumePanel").classList.toggle("inactive", !standardActive);
+      $("handoffVolumePanel").classList.toggle("inactive", standardActive);
+      setInputsDisabled(standardInputIds, !standardActive);
+      setInputsDisabled(handoffInputIds, standardActive);
+      if (shouldClear) {
+        if (standardActive) clearHandoffInputs();
+        else clearStandardInputs();
+      }
+    }
+
+    function ensureCalcMode(mode) {
+      if (activeCalcMode !== mode) {
+        setCalcMode(mode, true);
+      }
+    }
+
+    function resetAllInputs() {
+      clearDropSoundSilently();
+      clearStandardInputs();
+      clearHandoffInputs();
+      clearInputValues([...timeHoursInputIds, ...timeClockInputIds]);
+      setCalcMode("standard", false);
+      setTimeInputMode("hours", false);
+      const adultRoute = document.querySelector('input[name="route"][value="20"]');
+      if (adultRoute) adultRoute.checked = true;
+      currentDropsFiveRounded = 0;
+      calculate();
+    }
+
+    function getVolume() {
+      const rows = medRows().filter((row) => positive(row.volume) && row.discard >= 0 && row.total >= 0);
+      if (rows.length > 0) return rows.reduce((sum, row) => sum + row.total, 0);
+      return numberValue("volume");
+    }
+
+    function syncVolume(detailTotal) {
+      const volumeInput = $("volume");
+      if (positive(detailTotal)) {
+        volumeInput.value = fmt(detailTotal);
+      }
+      $("volumeField").classList.remove("conflict");
+      $("volumeConflict").textContent = "";
+    }
+
+    function volumeDescription() {
+      const rows = medRows().filter((row) => positive(row.volume) && row.discard >= 0 && row.total >= 0);
+      if (rows.length === 0) return `${$("volume").value || "--"}mL`;
+      return rows.map((row) => `${row.name || "輸液"}: ${fmt(row.volume)}mL - 破棄${fmt(row.discard)}mL = ${fmt(row.total)}mL`).join(" / ");
+    }
+
+    function getHours() {
+      if (activeTimeSource === "hours") return numberValue("hours");
+      const start = parseClock($("startTime").value);
+      const end = parseClock($("endTime").value);
+      if (Number.isFinite(start) && Number.isFinite(end)) {
+        let diff = end - start;
+        if (diff <= 0) diff += 24 * 60;
+        return diff / 60;
+      }
+      return NaN;
+    }
+
+    function timeDescription() {
+      if (activeTimeSource === "hours") return `${$("hours").value || "--"}時間`;
+      const start = parseClock($("startTime").value);
+      const end = parseClock($("endTime").value);
+      if (Number.isFinite(start) && Number.isFinite(end)) {
+        return `${$("startTime").value || "--"}開始 / ${$("endTime").value || "--"}終了 = ${fmt(getHours(), 2)}時間`;
+      }
+      return "開始・終了時刻が未完成です";
+    }
+
+    function hoursBetweenTimes(startText, endText) {
+      const start = parseClock(startText);
+      const end = parseClock(endText);
+      if (Number.isFinite(start) && Number.isFinite(end)) {
+        let diff = end - start;
+        if (diff <= 0) diff += 24 * 60;
+        return diff / 60;
+      }
+      return NaN;
+    }
+
+    function dripText(volume, hours, factor) {
+      const rate = volume / hours;
+      const dropsPerMinute = (volume * factor) / (hours * 60);
+      const dropsRounded = Math.round(dropsPerMinute);
+      const dropsFiveSeconds = dropsPerMinute / 12;
+      const dropsFiveRounded = Math.round(dropsFiveSeconds);
+      const dropGuide = dropsFiveRounded < 1
+        ? `約${fmt(60 / dropsPerMinute, 0)}秒に1滴`
+        : `5秒に約${dropsFiveRounded}滴`;
+      return { rate, dropsPerMinute, dropsRounded, dropGuide };
+    }
+
+    function futureRows() {
+      const rows = [];
+      for (let index = 1; index <= futureRowCount; index++) {
+        const name = $(`futureName${index}`).value.trim();
+        const volume = numberValue(`futureVolume${index}`);
+        const discardText = $(`futureDiscard${index}`).value;
+        const discard = discardText.trim() === "" ? 0 : numberValue(`futureDiscard${index}`);
+        const hasRow = name || Number.isFinite(volume) || Number.isFinite(discard);
+        const total = Number.isFinite(volume) && Number.isFinite(discard) ? volume - discard : NaN;
+        $(`futureTotal${index}`).textContent = total >= 0 ? `${fmt(total)} mL` : "-- mL";
+        if (hasRow && Number.isFinite(volume) && Number.isFinite(discard)) {
+          rows.push({ name, volume, discard, total });
+        }
+      }
+      return rows;
+    }
+
+    function getConnectedRemainingVolume() {
+      if (activeRemainingSource === "pump") {
+        const total = numberValue("pumpTotalVolume");
+        const infused = numberValue("pumpInfusedVolume");
+        if (Number.isFinite(total) && Number.isFinite(infused)) {
+          return total - infused;
+        }
+        return NaN;
+      }
+      return numberValue("remainingVolume");
+    }
+
+    function getFutureTotal() {
+      const rows = futureRows().filter((row) => positive(row.volume) && row.discard >= 0 && row.total >= 0);
+      return rows.length > 0 ? rows.reduce((sum, row) => sum + row.total, 0) : 0;
+    }
+
+    function getRemainingVolume() {
+      const connected = getConnectedRemainingVolume();
+      const futureTotal = getFutureTotal();
+      if (Number.isFinite(connected)) return connected + futureTotal;
+      return futureTotal > 0 ? futureTotal : NaN;
+    }
+
+    function futureDescription() {
+      const rows = futureRows().filter((row) => positive(row.volume) && row.discard >= 0 && row.total >= 0);
+      if (rows.length === 0) return "未投与バッグなし";
+      return rows.map((row, index) => `${row.name || `${index + 1}本目`}: ${fmt(row.volume)}mL - 破棄${fmt(row.discard)}mL = ${fmt(row.total)}mL`).join(" / ");
+    }
+
+    function remainingDescription() {
+      const connected = getConnectedRemainingVolume();
+      const futureTotal = getFutureTotal();
+      const futureText = futureTotal > 0 ? ` + 未投与${fmt(futureTotal)}mL` : "";
+      if (activeRemainingSource === "pump") {
+        const total = numberValue("pumpTotalVolume");
+        const infused = numberValue("pumpInfusedVolume");
+        if (Number.isFinite(total) && Number.isFinite(infused)) {
+          return `現バッグ ${fmt(total)}mL - ${fmt(infused)}mL = ${fmt(total - infused)}mL${futureText}`;
+        }
+        return futureTotal > 0 ? `未投与${fmt(futureTotal)}mL` : "ポンプ予定量と投与済み量が未完成です";
+      }
+      if (Number.isFinite(connected)) return `現バッグ ${fmt(connected)}mL${futureText}`;
+      return futureTotal > 0 ? `未投与${fmt(futureTotal)}mL` : `${$("remainingVolume").value || "--"}mL`;
+    }
+
+    function calculateRemainingCheck() {
+      const remaining = getRemainingVolume();
+      const connectedRemaining = getConnectedRemainingVolume();
+      const futureRowsAll = futureRows();
+      const invalidFutureRows = futureRowsAll.filter((row) => positive(row.volume) && row.discard >= 0 && row.total < 0);
+      const futureTotal = getFutureTotal();
+      const connectedText = Number.isFinite(connectedRemaining) && connectedRemaining >= 0 ? `${fmt(connectedRemaining)} mL` : "--";
+      const totalText = remaining >= 0 && Number.isFinite(remaining) ? `${fmt(remaining)} mL` : "--";
+      $("computedRemaining").textContent = `現バッグ残量: ${connectedText} / 未投与: ${fmt(futureTotal)} mL / 合計: ${totalText}`;
+
+      if (Number.isFinite(connectedRemaining) && connectedRemaining < 0) {
+        $("pumpConflict").textContent = "投与済み量がポンプ予定量を超えています。";
+        return { valid: false, message: "投与済み量がポンプ予定量を超えています。" };
+      }
+      if (invalidFutureRows.length > 0) {
+        $("pumpConflict").textContent = "残りバッグの破棄量が輸液量を超えている行があります。";
+        return { valid: false, message: "残りバッグの破棄量が輸液量を超えている行があります。" };
+      }
+      $("pumpConflict").textContent = "";
+      return { valid: true, remaining };
+    }
+
+    function calculate() {
+      clearDropSoundSilently();
+      updateQuickDripTable();
+      const handoffCheck = activeCalcMode === "handoff"
+        ? calculateRemainingCheck()
+        : { valid: true, remaining: NaN };
+      const allDetailRows = medRows();
+      const invalidDetailRows = allDetailRows.filter((row) => positive(row.volume) && row.discard >= 0 && row.total < 0);
+      const detailRows = allDetailRows.filter((row) => positive(row.volume) && row.discard >= 0 && row.total >= 0);
+      const detailTotal = detailRows.length > 0 ? detailRows.reduce((sum, row) => sum + row.total, 0) : NaN;
+      if (activeVolumeSource === "detail" && !hasDetailNumbers()) activeVolumeSource = "direct";
+      if (activeVolumeSource === "detail") syncVolume(detailTotal);
+      const volume = activeCalcMode === "handoff"
+        ? handoffCheck.remaining
+        : activeVolumeSource === "detail" ? detailTotal : numberValue("volume");
+      const hours = getHours();
+      const factor = selectedFactor();
+
+      $("computedVolume").textContent = `使用する輸液量: ${positive(volume) ? fmt(volume) : "--"} mL`;
+      $("computedHours").textContent = `使用する投与時間: ${positive(hours) ? fmt(hours, 2) : "--"} 時間`;
+
+      if (activeCalcMode === "standard" && invalidDetailRows.length > 0) {
+        const message = "破棄量が輸液量を超えている行があります。";
+        $("volumeConflict").textContent = message;
+        $("dropsResult").textContent = "--";
+        $("fiveSecondResult").textContent = "輸液量と破棄量を確認してください";
+        currentDropsFiveRounded = 0;
+        $("soundStatus").textContent = "滴下数が出ると使用できます";
+        $("rateResult").textContent = "--";
+        $("rateResult").nextElementSibling.textContent = "輸液ポンプ使用時は、ルート設定と滴下係数の選択を確認してください。";
+        $("process").textContent = message;
+        $("formula").textContent = "--";
+        return;
+      }
+      if (activeCalcMode === "handoff" && !handoffCheck.valid) {
+        $("dropsResult").textContent = "--";
+        $("fiveSecondResult").textContent = "残量入力を確認してください";
+        currentDropsFiveRounded = 0;
+        $("soundStatus").textContent = "滴下数が出ると使用できます";
+        $("rateResult").textContent = "--";
+        $("rateResult").nextElementSibling.textContent = "輸液ポンプ使用時は、ルート設定と滴下係数の選択を確認してください。";
+        $("process").textContent = handoffCheck.message;
+        $("formula").textContent = "--";
+        return;
+      }
+      $("volumeConflict").textContent = "";
+
+      if (!positive(volume) || !positive(hours) || !positive(factor)) {
+        $("dropsResult").textContent = "--";
+        $("fiveSecondResult").textContent = "必要項目を入力してください";
+        currentDropsFiveRounded = 0;
+        $("soundStatus").textContent = "滴下数が出ると使用できます";
+        $("rateResult").textContent = "--";
+        $("rateResult").nextElementSibling.textContent = "輸液ポンプ使用時は、ルート設定と滴下係数の選択を確認してください。";
+        $("process").textContent = activeCalcMode === "handoff"
+          ? "残量と投与時間を入力してください。"
+          : "未入力または0以下の項目があります。";
+        $("formula").textContent = "--";
+        return;
+      }
+
+      const dropsPerMinute = (volume * factor) / (hours * 60);
+      const dropsRounded = Math.round(dropsPerMinute);
+      const dropsFiveSeconds = dropsPerMinute / 12;
+      const dropsFiveRounded = Math.round(dropsFiveSeconds);
+      currentDropsFiveRounded = dropsFiveRounded;
+      const rate = volume / hours;
+
+      if (dropsFiveRounded < 1) {
+        const secondsPerDrop = 60 / dropsPerMinute;
+        currentDropsFiveRounded = 0;
+        $("dropsResult").innerHTML = dropsRounded < 1
+          ? `&lt;1<span class="result-unit">滴/分</span>`
+          : `${dropsRounded}<span class="result-unit">滴/分</span>`;
+        $("fiveSecondResult").textContent = `低流量: 約${fmt(secondsPerDrop, 0)}秒に1滴（計算値 ${fmt(dropsPerMinute, 2)}滴/分）`;
+        $("soundStatus").textContent = "低流量のため音再生は使用できません";
+      } else {
+        $("dropsResult").innerHTML = `${dropsRounded}<span class="result-unit">滴/分</span>`;
+        $("fiveSecondResult").textContent = `5秒あたり 約${dropsFiveRounded}滴（計算値 ${fmt(dropsFiveSeconds)}滴）`;
+        $("soundStatus").textContent = `音再生: 5秒に${dropsFiveRounded}滴で1分間`;
+      }
+      $("rateResult").innerHTML = `${Math.round(rate)}<span class="result-unit">mL/hr</span>`;
+      $("rateResult").nextElementSibling.textContent = `計算値 ${fmt(rate)}mL/hr`;
+      const volumeText = activeCalcMode === "handoff"
+        ? `${remainingDescription()} = ${fmt(volume)}mL`
+        : `${fmt(volume)}mL`;
+      $("process").textContent = `${volumeText}を${fmt(hours, 2)}時間で投与します。使用ルートは${fmt(factor, 0)}滴/mLです。`;
+      $("formula").innerHTML = activeCalcMode === "handoff" ? `
+        <div class="calc-line">合計残量: <span class="calc-input">${remainingDescription()}</span> = <span class="calc-result">${fmt(volume)}mL</span></div>
+        <div class="calc-line">未投与内訳: <span class="calc-input">${futureDescription()}</span></div>
+        <div class="calc-line">流速: <span class="calc-input">${fmt(volume)}mL</span> ÷ <span class="calc-input">${fmt(hours, 2)}hr</span> = <span class="calc-result">${fmt(rate)}mL/hr</span></div>
+        <div class="calc-line">滴下数: (<span class="calc-input">${fmt(volume)}mL</span> × <span class="calc-input">${fmt(factor, 0)}滴/mL</span>) ÷ (<span class="calc-input">${fmt(hours, 2)}時間</span> × 60分) = <span class="calc-result">${fmt(dropsPerMinute)}滴/分</span></div>
+      ` : `
+        <div class="calc-line">滴下数: (<span class="calc-input">${fmt(volume)}mL</span> × <span class="calc-input">${fmt(factor, 0)}滴/mL</span>) ÷ (<span class="calc-input">${fmt(hours, 2)}時間</span> × 60分) = <span class="calc-result">${fmt(dropsPerMinute)}滴/分</span></div>
+        <div class="calc-line">5秒あたり: <span class="calc-input">${fmt(dropsPerMinute)}滴/分</span> ÷ 12 = <span class="calc-result">${fmt(dropsFiveSeconds)}滴</span></div>
+        <div class="calc-line">流速: <span class="calc-input">${fmt(volume)}mL</span> ÷ <span class="calc-input">${fmt(hours, 2)}hr</span> = <span class="calc-result">${fmt(rate)}mL/hr</span></div>
+      `;
+    }
+
+    $("volume").addEventListener("input", () => {
+      ensureCalcMode("standard");
+      activeVolumeSource = "direct";
+      clearDetailNumbers();
+      calculate();
+    });
+    $("volume").addEventListener("change", calculate);
+
+    for (let index = 1; index <= rowCount; index++) {
+      [`medName${index}`, `medVolume${index}`, `medDiscard${index}`].forEach((id) => {
+        $(id).addEventListener("input", () => {
+          ensureCalcMode("standard");
+          if (id !== `medName${index}` && hasDetailNumbers()) activeVolumeSource = "detail";
+          calculate();
+        });
+        $(id).addEventListener("change", calculate);
+      });
+    }
+
+    $("hours").addEventListener("input", () => {
+      setTimeInputMode("hours", true);
+      calculate();
+    });
+    $("hours").addEventListener("change", calculate);
+
+    ["startTime", "endTime"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        setTimeInputMode("clock", true);
+        calculate();
+      });
+      $(id).addEventListener("change", calculate);
+    });
+    document.querySelectorAll('input[name="timeInputMode"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        setTimeInputMode(input.value, true);
+        calculate();
+      });
+    });
+    $("remainingVolume").addEventListener("input", () => {
+      ensureCalcMode("handoff");
+      activeRemainingSource = "direct";
+      $("pumpTotalVolume").value = "";
+      $("pumpInfusedVolume").value = "";
+      calculate();
+    });
+    $("remainingVolume").addEventListener("change", calculate);
+    ["pumpTotalVolume", "pumpInfusedVolume"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        ensureCalcMode("handoff");
+        activeRemainingSource = "pump";
+        $("remainingVolume").value = "";
+        calculate();
+      });
+      $(id).addEventListener("change", calculate);
+    });
+    for (let index = 1; index <= futureRowCount; index++) {
+      [`futureName${index}`, `futureVolume${index}`, `futureDiscard${index}`].forEach((id) => {
+        $(id).addEventListener("input", () => {
+          ensureCalcMode("handoff");
+          calculate();
+        });
+        $(id).addEventListener("change", calculate);
+      });
+    }
+    document.querySelectorAll('input[name="calcMode"]').forEach((input) => {
+      input.addEventListener("change", () => {
+        setCalcMode(input.value, true);
+        calculate();
+      });
+    });
+    document.querySelectorAll('input[name="route"]').forEach((input) => {
+      input.addEventListener("change", calculate);
+    });
+    $("soundStart").addEventListener("click", startDropSound);
+    $("soundStop").addEventListener("click", stopDropSound);
+    $("resetInputs").addEventListener("click", resetAllInputs);
+
+    setCalcMode("standard", false);
+    setTimeInputMode("hours", false);
+    calculate();
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
